@@ -652,6 +652,51 @@ func actorOfPrincipal<A <: actor {}>(p : Principal) : A = (prim "actorOfPrincipa
 func isController(p : Principal) : Bool = (prim "is_controller" : Principal -> Bool) p;
 func isReplicatedExecution() : Bool = (prim "replicated_execution" : () -> Bool)();
 func canisterVersion() : Nat64 = (prim "canister_version" : () -> Nat64)();
+
+// Capabilities prototype (requires `moc --experimental-capabilities` and a
+// replica with capabilities support).
+//
+// A capability is an unforgeable reference to a canister, tagged with a badge
+// chosen by that canister. Canister code only handles `Nat32` handles into its
+// own capability list (c-list), maintained by the replica.
+
+// Mints a capability to this canister with the given badge.
+func capMint(badge : Nat64) : Nat32 = (prim "cap_mint" : Nat64 -> Nat32) badge;
+// Removes a capability from the c-list.
+func capDrop(handle : Nat32) = (prim "cap_drop" : Nat32 -> ()) handle;
+// Revokes all capabilities to this canister with the given badge.
+func capRevoke(badge : Nat64) = (prim "cap_revoke" : Nat64 -> ()) badge;
+// Whether the handle denotes a capability in the c-list.
+func capValid(handle : Nat32) : Bool = (prim "cap_valid" : Nat32 -> Bool) handle;
+// The principal of the capability's target (informational, conveys no authority).
+func capTarget(handle : Nat32) : Principal = (prim "cap_target" : Nat32 -> Principal) handle;
+// The capabilities that arrived with the current message (a request, or the
+// reply to the last `await`), already installed in the c-list.
+func msgCaps() : [Nat32] {
+  let n = (prim "msg_cap_count" : () -> Nat32)();
+  Array_tabulate<Nat32>(nat32ToNat n, func(i : Nat) : Nat32 = (prim "msg_cap_get" : Nat32 -> Nat32)(natToNat32 i));
+};
+// The badge of the capability through which the current request was sent.
+func msgBadge() : ?Nat64 {
+  if ((prim "msg_badge_present" : () -> Bool)()) {
+    ?((prim "msg_badge" : () -> Nat64)())
+  } else null
+};
+// Transfers a capability to the caller along with the reply of the current
+// execution. Call it after the last `await` of the shared function.
+func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ()) handle;
+// Stage modifiers for the *next* outgoing call made by this canister. Call
+// them immediately before the call expression (with no `await` in between,
+// also not in the call's arguments).
+// - Send the next call through the capability (the callee actor is replaced by
+//   the capability's target, which observes the capability's badge).
+func capStageInvoke(handle : Nat32) = (prim "cap_stage_invoke" : Nat32 -> ()) handle;
+// - Transfer a capability to the callee of the next call (at most 8 per call).
+func capStageAttach(handle : Nat32) = (prim "cap_stage_attach" : Nat32 -> ()) handle;
+// - The callee of the next call observes the anonymous principal as caller.
+func capStageSuppressCaller() = (prim "cap_stage_suppress_caller" : () -> ())();
+// - Discard staged modifiers.
+func capStageClear() = (prim "cap_stage_clear" : () -> ())();
 func subnetSelfNodeCount() : Nat32 = (prim "subnetSelfNodeCount" : () -> Nat32)();
 func canisterSubnet() : Principal = (prim "canister_subnet" : () -> Principal)();
 func rootKey() : Blob = (prim "root_key" : () -> Blob)();
