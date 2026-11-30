@@ -492,20 +492,20 @@ func @call_raw(p : Principal, m : Text, a : Blob) : async Blob {
 func @call_raw_caps(invoke : ?Nat32, attach : [Nat32], suppressCaller : Bool, p : Principal, m : Text, a : Blob) : async (Blob, [Nat32]) {
   let available = (prim "cyclesAvailable" : () -> Nat)();
   if available != 0 {
-    @cycles := (prim "cyclesAccept" : Nat -> Nat) available;
+    @cycles := (prim "cyclesAccept" : Nat -> Nat)(available)
   };
   switch invoke {
-    case (?h) { (prim "cap_stage_invoke" : Nat32 -> ())(h) };
-    case null {};
+    case ?h { (prim "cap_stage_invoke" : Nat32 -> ())(h) }
+    case null {}
   };
-  for (h in attach.values()) { (prim "cap_stage_attach" : Nat32 -> ())(h) };
+  for h in attach.values() { (prim "cap_stage_attach" : Nat32 -> ())(h) };
   if suppressCaller { (prim "cap_stage_suppress_caller" : () -> ())() };
   // Nothing that issues a call may come between the staging and this call.
   let reply = await (prim "call_raw" : (Principal, Text, Blob) -> async Blob)(p, m, a);
   let n = (prim "num_conv_Nat32_Nat" : Nat32 -> Nat)((prim "msg_cap_count" : () -> Nat32)());
   let caps = (prim "Array.tabulate" : <T>(Nat, Nat -> T) -> [T])<Nat32>(
     n,
-    func(i : Nat) : Nat32 = (prim "msg_cap_get" : Nat32 -> Nat32)((prim "num_conv_Nat_Nat32" : Nat -> Nat32) i),
+    func(i : Nat) : Nat32 = (prim "msg_cap_get" : Nat32 -> Nat32)((prim "num_conv_Nat_Nat32" : Nat -> Nat32)(i))
   );
   (reply, caps)
 };
