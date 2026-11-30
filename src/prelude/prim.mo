@@ -686,6 +686,13 @@ func msgBadge() : ?Nat64 {
 func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ())(handle);
 // Stage modifiers for the *next* outgoing call made by this canister.
 //
+// Prefer the parenthetical call attributes, which are bound to one call:
+//   await (with capability = h; attach = [h1, h2]; anonymous = true) a.m(args)
+// They are applied after the callee and the arguments are evaluated, are only
+// allowed on calls to shared functions, and `capability` traps unless the
+// capability targets the actor `a` the call is made on. The `capStage*`
+// functions below are the low-level mechanism underneath.
+//
 // Staging is positional: the modifiers apply to whichever call is issued
 // next, not to a particular call expression. Stage immediately before the
 // intended call, with nothing in between that issues a call itself:
@@ -700,8 +707,6 @@ func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ())(ha
 // Staged modifiers that are never consumed are discarded at the end of the
 // current message: they never carry over to a later message (each method,
 // callback and system entry point starts with nothing staged).
-// A typed alternative (e.g. `callWithCap(cap, actor.method, args)`) would
-// avoid this but needs type-checker/IR support; not part of this prototype.
 // - Send the next call through the capability (the callee actor is replaced by
 //   the capability's target, which observes the capability's badge).
 func capStageInvoke(handle : Nat32) = (prim "cap_stage_invoke" : Nat32 -> ())(handle);

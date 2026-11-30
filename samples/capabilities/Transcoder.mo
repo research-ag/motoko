@@ -25,15 +25,14 @@ actor Transcoder {
     if caps.size() != 2 { Prim.trap("expected two folder capabilities") };
     let src = caps[0];
     let dst = caps[1];
-    // A typed reference, only to get Candid encoding; the call is routed by the capability.
+    // The folder both capabilities point to. A `capability` attribute must
+    // target the actor the call is made on (checked at runtime).
     let folder = Prim.actorOfPrincipal<Folder>(Prim.capTarget(src));
 
-    Prim.capStageInvoke(src);
-    let ?input = await folder.get(name) else Prim.trap("no such file");
+    let ?input = await (with capability = src) folder.get(name) else Prim.trap("no such file");
 
-    Prim.capStageInvoke(dst);
-    Prim.capStageSuppressCaller(); // carry no ambient authority of our own
-    await folder.put(name # ".mp4", transform(input));
+    // `anonymous`: carry no ambient authority of our own.
+    await (with capability = dst; anonymous = true) folder.put(name # ".mp4", transform(input));
 
     Prim.capDrop(src);
     switch lastLease {
@@ -48,9 +47,8 @@ actor Transcoder {
   public func probeLease() : async Text {
     let ?dst = lastLease else return "no lease";
     let folder = Prim.actorOfPrincipal<Folder>(Prim.capTarget(dst));
-    Prim.capStageInvoke(dst);
     try {
-      await folder.put("intruder.txt", "overwritten");
+      await (with capability = dst) folder.put("intruder.txt", "overwritten");
       "ok"
     } catch e {
       Prim.errorMessage(e)

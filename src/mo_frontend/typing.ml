@@ -4688,6 +4688,10 @@ and check_parenthetical env typ_opt = function
   | None -> ()
   | Some par ->
      let env = { env with async = C.NullCap } in
+     let is_shared_call = match typ_opt with
+       | Some fun_ty when T.is_func fun_ty ->
+         let s, _, _, _, _ = T.as_func fun_ty in T.is_shared_sort s
+       | _ -> false in
      begin match typ_opt with
      | Some fun_ty when T.is_func fun_ty ->
        let s, _, _, _, ts2 = T.as_func fun_ty in
@@ -4699,7 +4703,11 @@ and check_parenthetical env typ_opt = function
        end
      | _ -> ()
      end;
-     let checked = T.[ cycles_fld; timeout_fld ] in
+     (* Capabilities prototype: the attributes exist only with the flag;
+        without it they stay unrecognised (warning M0212), as before. *)
+     let caps_on = !Flags.experimental_capabilities in
+     let checked = T.[ cycles_fld; timeout_fld ] @
+       (if caps_on then T.[ capability_fld; attach_fld; anonymous_fld ] else []) in
      let [@warning "-8"] par_infer env { it = ObjE (bases, fields); _ } =
        infer_check_bases_fields env checked par.at bases fields in
      let attrs = infer_exp_wrapper par_infer T.as_immut env par in
@@ -4715,7 +4723,17 @@ and check_parenthetical env typ_opt = function
        | Some { T.typ; _} -> check typ
        | None -> () in
      List.iter check_lab attrs_flds;
-     let unrecognised = List.(filter T.(fun {lab; _} -> lab <> cycles_lab && lab <> timeout_lab) attrs_flds |> map (fun {T.lab; _} -> lab)) in
+     (* Capabilities prototype: `capability`, `attach` and `anonymous` modify
+        the message sent by a call to a shared function (an actor method). They
+        are rejected elsewhere: a local `async` function or an `async` block is
+        a self-call, to which they would silently apply instead. *)
+     let is_cap_lab lab = caps_on && List.mem lab T.cap_labs in
+     begin match List.filter (fun {T.lab; _} -> is_cap_lab lab) attrs_flds with
+     | { T.lab; _ } :: _ when not is_shared_call ->
+       local_error env par.at "M0280" "parenthetical attribute %s is only allowed on a call to a shared function (an actor method)" lab
+     | _ -> ()
+     end;
+     let unrecognised = List.(filter T.(fun {lab; _} -> lab <> cycles_lab && lab <> timeout_lab && not (is_cap_lab lab)) attrs_flds |> map (fun {T.lab; _} -> lab)) in
      if unrecognised <> [] then warn env par.at "M0212" "unrecognised attribute %s in parenthetical" (List.hd unrecognised);
 
 and check_system_fields env sort scope tfs dec_fields =

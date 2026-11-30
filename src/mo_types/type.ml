@@ -1889,6 +1889,15 @@ let timeout_lab = "timeout"
 let cycles_fld = { lab = cycles_lab; typ = nat; src = empty_src }
 let timeout_fld = { lab = timeout_lab; typ = nat32; src = empty_src }
 
+(* Capabilities prototype: parenthetical attributes *)
+let capability_lab = "capability"
+let attach_lab = "attach"
+let anonymous_lab = "anonymous"
+let capability_fld = { lab = capability_lab; typ = nat32; src = empty_src }
+let attach_fld = { lab = attach_lab; typ = Array nat32; src = empty_src }
+let anonymous_fld = { lab = anonymous_lab; typ = bool; src = empty_src }
+let cap_labs = [capability_lab; attach_lab; anonymous_lab]
+
 (* Pretty printing *)
 
 let string_of_async_sort = function

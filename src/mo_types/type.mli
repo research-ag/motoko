@@ -369,6 +369,15 @@ val motoko_runtime_information_fld : field
 val cycles_fld : field
 val timeout_fld : field
 
+(* Capabilities prototype: parenthetical attributes *)
+val capability_lab : lab
+val attach_lab : lab
+val anonymous_lab : lab
+val capability_fld : field
+val attach_fld : field
+val anonymous_fld : field
+val cap_labs : lab list
+
 val well_known_actor_fields : field list
 val decode_msg_typ : field list -> typ
 

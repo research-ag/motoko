@@ -33,30 +33,23 @@ actor Alice {
     bucketId := ?b;
     await bucket().open();
     root := ?(Prim.msgCaps()[0]);
-    Prim.capStageInvoke(rootCap());
-    await bucket().put("holiday.mov", "raw video bytes");
+    await (with capability = rootCap()) bucket().put("holiday.mov", "raw video bytes");
   };
 
   public func runJob(t : Principal) : async ?Blob {
     let b = bucket();
-    Prim.capStageInvoke(rootCap());
-    await b.readOnly();
+    await (with capability = rootCap()) b.readOnly();
     let ro = Prim.msgCaps()[0];
-    Prim.capStageInvoke(rootCap());
-    await b.lease();
+    await (with capability = rootCap()) b.lease();
     let out = Prim.msgCaps()[0];
 
-    Prim.capStageAttach(ro);
-    Prim.capStageAttach(out);
-    await Prim.actorOfPrincipal<Transcoder>(t).transcode("holiday.mov");
+    await (with attach = [ro, out]) Prim.actorOfPrincipal<Transcoder>(t).transcode("holiday.mov");
 
     // Job done: revoke the output lease (the transcoder's copy dies with it).
-    Prim.capStageInvoke(out);
-    await b.revoke();
+    await (with capability = out) b.revoke();
     Prim.capDrop(ro);
     Prim.capDrop(out);
 
-    Prim.capStageInvoke(rootCap());
-    await b.get("holiday.mov.mp4")
+    await (with capability = rootCap()) b.get("holiday.mov.mp4")
   };
 };

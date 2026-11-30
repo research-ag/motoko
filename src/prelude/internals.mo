@@ -483,6 +483,18 @@ func @call_raw(p : Principal, m : Text, a : Blob) : async Blob {
   await (prim "call_raw" : (Principal, Text, Blob) -> async Blob)(p, m, a);
 };
 
+// Capabilities prototype: helpers for the parenthetical attributes
+// `(with capability = h; attach = hs; anonymous = b)`, called by the desugarer
+// immediately before the call. `capability` also makes the backend check that
+// the capability targets the callee, so the call keeps its type.
+func @cap_stage_invoke_checked(h : Nat32) = (prim "cap_stage_invoke_checked" : Nat32 -> ())(h);
+func @cap_stage_attach_all(hs : [Nat32]) {
+  for h in hs.values() { (prim "cap_stage_attach" : Nat32 -> ())(h) }
+};
+func @cap_stage_anonymous(b : Bool) {
+  if b { (prim "cap_stage_suppress_caller" : () -> ())() }
+};
+
 // Capabilities prototype: a raw call with capability modifiers as arguments.
 // Like `@call_raw` this is an `async` function, i.e. it runs in its own
 // (self-call) message. The modifiers are therefore staged here, immediately

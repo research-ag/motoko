@@ -19,4 +19,12 @@ actor Whoami {
     for (h in caps.values()) { Prim.capDrop(h) };
     (Prim.msgBadge(), caps.size(), caller)
   };
+
+  // Like `whoami`, and echoes its argument (used to pass a result computed
+  // in the call's arguments).
+  public shared ({ caller }) func whoamiWith(x : ?Nat64) : async (?Nat64, ?Nat64, Nat, Principal) {
+    let caps = Prim.msgCaps();
+    for (h in caps.values()) { Prim.capDrop(h) };
+    (x, Prim.msgBadge(), caps.size(), caller)
+  };
 };
