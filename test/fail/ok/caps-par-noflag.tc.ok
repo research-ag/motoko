@@ -1,0 +1,4 @@
+caps-par-noflag.mo:8.11-8.32: type error [M0212], unrecognised attribute capability in parenthetical
+caps-par-noflag.mo:9.11-9.48: type error [M0212], unrecognised attribute anonymous in parenthetical
+caps-par-noflag.mo:7.8-7.9: warning [M0194], unused identifier: `f`
+help: if this is intentional, prefix it with an underscore: `_f`
