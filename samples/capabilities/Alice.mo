@@ -5,7 +5,7 @@
 // Compile with: moc --experimental-capabilities Alice.mo
 import Prim "mo:⛔";
 
-persistent actor Alice {
+actor Alice {
 
   type Bucket = actor {
     open : shared () -> async ();

@@ -4897,18 +4897,24 @@ module IC = struct
      staged for attaching to a single call *)
   let cap_attach_slots = 8
 
+  (* Capabilities prototype: only with the flag, and only on the IC *)
+  let caps_enabled env =
+    !Flags.experimental_capabilities && E.mode env = Flags.ICMode
+
   let register_globals env =
     (* result of last ic0.call_perform  *)
     E.add_global64 env "__call_perform_status" Mutable 0L;
     E.add_global64 env "__call_perform_message" Mutable 0L;
     E.add_global64 env "__run_post_upgrade" Mutable 0L;
-    (* Capabilities prototype: modifiers staged for the next outgoing call *)
-    E.add_global64 env "__cap_invoke" Mutable (-1L);
-    E.add_global64 env "__cap_suppress" Mutable 0L;
-    E.add_global64 env "__cap_attach_n" Mutable 0L;
-    List.iter (fun k ->
-      E.add_global64 env (Printf.sprintf "__cap_attach_%d" k) Mutable 0L)
-      (List.init cap_attach_slots Fun.id)
+    if caps_enabled env then begin
+      (* Capabilities prototype: modifiers staged for the next outgoing call *)
+      E.add_global64 env "__cap_invoke" Mutable (-1L);
+      E.add_global64 env "__cap_suppress" Mutable 0L;
+      E.add_global64 env "__cap_attach_n" Mutable 0L;
+      List.iter (fun k ->
+        E.add_global64 env (Printf.sprintf "__cap_attach_%d" k) Mutable 0L)
+        (List.init cap_attach_slots Fun.id)
+    end
     (* NB: __call_perform_message is not a root so text contents *must* be static *)
 
   let get_call_perform_status env =
@@ -5041,9 +5047,11 @@ module IC = struct
 
   let cap_attach_slot k = Printf.sprintf "__cap_attach_%d" k
 
+  (* [code] is a thunk: without the flag the globals and imports it refers to
+     do not exist *)
   let cap_check_enabled env what code =
-    if !Flags.experimental_capabilities then code
-    else E.trap_with env (Printf.sprintf "%s requires moc --experimental-capabilities" what)
+    if caps_enabled env then code ()
+    else E.trap_with env (Printf.sprintf "%s requires moc --experimental-capabilities (on the IC)" what)
 
   (* Resets the modifiers staged for the next outgoing call *)
   let cap_clear_staged env =
@@ -5054,7 +5062,7 @@ module IC = struct
   (* Applies (and clears) the staged modifiers to the call under construction.
      Emitted right after every `ic0.call_new`. *)
   let cap_apply_staged env =
-    if not !Flags.experimental_capabilities then G.nop else
+    if not (caps_enabled env) then G.nop else
     cap_get_global env "__cap_invoke" ^^ compile_unboxed_const (-1L) ^^
     compile_comparison I64Op.Ne ^^
     E.if0
@@ -12657,29 +12665,29 @@ and compile_prim_invocation (env : E.t) ae p es at =
   (* Capabilities prototype *)
   | OtherPrim "cap_mint", [e] ->
     SR.UnboxedWord64 Type.Nat32,
-    IC.cap_check_enabled env "Prim.capMint" (
+    IC.cap_check_enabled env "Prim.capMint" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat64) e ^^
       IC.system_call env "cap_mint" ^^ IC.extend_i64 ^^ TaggedSmallWord.msb_adjust Type.Nat32)
 
   | OtherPrim "cap_drop", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capDrop" (
+    IC.cap_check_enabled env "Prim.capDrop" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.wrap_i32 ^^ IC.system_call env "cap_drop")
 
   | OtherPrim "cap_revoke", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capRevoke" (
+    IC.cap_check_enabled env "Prim.capRevoke" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat64) e ^^
       IC.system_call env "cap_revoke")
 
   | OtherPrim "cap_valid", [e] ->
     SR.Vanilla,
-    IC.cap_check_enabled env "Prim.capValid" (
+    IC.cap_check_enabled env "Prim.capValid" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.wrap_i32 ^^ IC.system_call env "cap_valid" ^^ IC.extend_i64)
 
   | OtherPrim "cap_target", [e] ->
     SR.Vanilla,
-    IC.cap_check_enabled env "Prim.capTarget" (
+    IC.cap_check_enabled env "Prim.capTarget" (fun () ->
       let (set_h, get_h) = new_local env "cap_handle" in
       let (set_dst, get_dst) = new_local env "dst" in
       let (set_off, get_off) = new_local env "off" in
@@ -12695,48 +12703,48 @@ and compile_prim_invocation (env : E.t) ae p es at =
 
   | OtherPrim "msg_cap_count", [] ->
     SR.UnboxedWord64 Type.Nat32,
-    IC.cap_check_enabled env "Prim.msgCapCount" (
+    IC.cap_check_enabled env "Prim.msgCapCount" (fun () ->
       IC.system_call env "msg_cap_count" ^^ IC.extend_i64 ^^ TaggedSmallWord.msb_adjust Type.Nat32)
 
   | OtherPrim "msg_cap_get", [e] ->
     SR.UnboxedWord64 Type.Nat32,
-    IC.cap_check_enabled env "Prim.msgCapGet" (
+    IC.cap_check_enabled env "Prim.msgCapGet" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.wrap_i32 ^^
       IC.system_call env "msg_cap_get" ^^ IC.extend_i64 ^^ TaggedSmallWord.msb_adjust Type.Nat32)
 
   | OtherPrim "msg_badge_present", [] ->
     SR.Vanilla,
-    IC.cap_check_enabled env "Prim.msgBadge" (
+    IC.cap_check_enabled env "Prim.msgBadge" (fun () ->
       IC.system_call env "msg_badge_present" ^^ IC.extend_i64)
 
   | OtherPrim "msg_badge", [] ->
     SR.UnboxedWord64 Type.Nat64,
-    IC.cap_check_enabled env "Prim.msgBadge" (
+    IC.cap_check_enabled env "Prim.msgBadge" (fun () ->
       IC.system_call env "msg_badge")
 
   | OtherPrim "reply_attach_cap", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.replyAttachCap" (
+    IC.cap_check_enabled env "Prim.replyAttachCap" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.wrap_i32 ^^ IC.system_call env "msg_reply_attach_cap")
 
   | OtherPrim "cap_stage_invoke", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageInvoke" (
+    IC.cap_check_enabled env "Prim.capStageInvoke" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.cap_set_global env "__cap_invoke")
 
   | OtherPrim "cap_stage_attach", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageAttach" (
+    IC.cap_check_enabled env "Prim.capStageAttach" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.cap_stage_attach env)
 
   | OtherPrim "cap_stage_suppress_caller", [] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageSuppressCaller" (
+    IC.cap_check_enabled env "Prim.capStageSuppressCaller" (fun () ->
       compile_unboxed_const 1L ^^ IC.cap_set_global env "__cap_suppress")
 
   | OtherPrim "cap_stage_clear", [] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageClear" (IC.cap_clear_staged env)
+    IC.cap_check_enabled env "Prim.capStageClear" (fun () -> IC.cap_clear_staged env)
 
   | OtherPrim "canister_version", [] ->
     SR.UnboxedWord64 Type.Nat64,
