@@ -2,8 +2,7 @@
 //
 // The target is the hand-written test canister `cap_canister.wat` of the ic
 // repository (raw, non-Candid `mint` / `whoami`), which can only be called
-// with raw calls. Staging (`Prim.capStage*`) does not work for raw calls,
-// because `Prim.call_raw` is itself an `async` function (a self-call);
+// with raw calls. The parenthetical attributes do not apply to raw calls;
 // `callRawWithCaps` takes the modifiers as arguments instead.
 //
 // Compile with: moc --experimental-capabilities RawCaller.mo

@@ -89,10 +89,6 @@ error[M0072]: field region does not exist in type:
     capDrop : (handle : Nat32) -> ();
     capMint : (badge : Nat64) -> Nat32;
     capRevoke : (badge : Nat64) -> ();
-    capStageAttach : (handle : Nat32) -> ();
-    capStageClear : () -> ();
-    capStageInvoke : (handle : Nat32) -> ();
-    capStageSuppressCaller : () -> ();
     capTarget : (handle : Nat32) -> Principal;
     capValid : (handle : Nat32) -> Bool;
     charIsAlphabetic : (c : Char) -> Bool;

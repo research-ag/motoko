@@ -684,38 +684,13 @@ func msgBadge() : ?Nat64 {
 // Transfers a capability to the caller along with the reply of the current
 // execution. Call it after the last `await` of the shared function.
 func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ())(handle);
-// Stage modifiers for the *next* outgoing call made by this canister.
-//
-// Prefer the parenthetical call attributes, which are bound to one call:
+// Capability call modifiers are set with the parenthetical call attributes,
+// which are bound to one call:
 //   await (with capability = h; attach = [h1, h2]; anonymous = true) a.m(args)
 // They are applied after the callee and the arguments are evaluated, are only
 // allowed on calls to shared functions, and `capability` traps unless the
-// capability targets the actor `a` the call is made on. The `capStage*`
-// functions below are the low-level mechanism underneath.
-//
-// Staging is positional: the modifiers apply to whichever call is issued
-// next, not to a particular call expression. Stage immediately before the
-// intended call, with nothing in between that issues a call itself:
-// - no `await` between staging and the call, and none in the call's
-//   arguments (`await f(await g())` would consume the stage on `g`);
-// - no calls to the actor's own `async` functions or `async` blocks in
-//   between or in the arguments (they are self-calls and would consume it).
-//   This includes `call_raw`, which is an `async` function itself: staging
-//   before `await call_raw(...)` applies to its self-call, and `msgCaps()`
-//   after it does not see the capabilities of the callee's reply. Use
-//   `callRawWithCaps` for raw calls instead.
-// Staged modifiers that are never consumed are discarded at the end of the
-// current message: they never carry over to a later message (each method,
-// callback and system entry point starts with nothing staged).
-// - Send the next call through the capability (the callee actor is replaced by
-//   the capability's target, which observes the capability's badge).
-func capStageInvoke(handle : Nat32) = (prim "cap_stage_invoke" : Nat32 -> ())(handle);
-// - Transfer a capability to the callee of the next call (at most 8 per call).
-func capStageAttach(handle : Nat32) = (prim "cap_stage_attach" : Nat32 -> ())(handle);
-// - The callee of the next call observes the anonymous principal as caller.
-func capStageSuppressCaller() = (prim "cap_stage_suppress_caller" : () -> ())();
-// - Discard staged modifiers.
-func capStageClear() = (prim "cap_stage_clear" : () -> ())();
+// capability targets the actor `a` the call is made on. For raw calls, use
+// `callRawWithCaps`, which takes the modifiers as arguments.
 func subnetSelfNodeCount() : Nat32 = (prim "subnetSelfNodeCount" : () -> Nat32)();
 func canisterSubnet() : Principal = (prim "canister_subnet" : () -> Principal)();
 func rootKey() : Blob = (prim "root_key" : () -> Blob)();
@@ -809,9 +784,7 @@ let call_raw = @call_raw;
 // of staged: send through capability `invoke` (if given; the callee `p` is then
 // replaced by its target), attach the capabilities `attach`, and suppress the
 // caller if `suppressCaller`. Returns the reply and the handles of the
-// capabilities that came back with it (already in the c-list). Do not stage
-// modifiers with `capStage*` before it: like any `async` function it is a
-// self-call, which would consume them.
+// capabilities that came back with it (already in the c-list).
 let callRawWithCaps = @call_raw_caps;
 
 func performanceCounter(counter : Nat32) : Nat64 = (prim "performanceCounter" : (Nat32) -> Nat64) counter;

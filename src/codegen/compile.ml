@@ -5078,10 +5078,11 @@ module IC = struct
 
   (* Clears staged call modifiers at the start of every message execution
      (method, callback or system entry point). Wasm globals persist between
-     messages, so without this a modifier staged but never consumed (e.g. the
-     staging code returned or trapped before the call) would be applied to an
-     unrelated later call, possibly in a different message: a confused-deputy
-     hole. *)
+     messages. User code cannot stage modifiers directly (only the
+     parenthetical attributes and `callRawWithCaps` do, immediately before the
+     call), so nothing should ever be left over; this is defence in depth
+     against a modifier being applied to an unrelated later call, possibly in
+     a different message, which would be a confused-deputy hole. *)
   let cap_reset_on_entry env =
     if caps_enabled env then cap_clear_staged env else G.nop
 
@@ -12768,7 +12769,7 @@ and compile_prim_invocation (env : E.t) ae p es at =
 
   | OtherPrim "cap_stage_invoke", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageInvoke" (fun () ->
+    IC.cap_check_enabled env "Prim.callRawWithCaps" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.cap_set_global env "__cap_invoke")
 
   | OtherPrim "cap_stage_invoke_checked", [e] ->
@@ -12780,17 +12781,13 @@ and compile_prim_invocation (env : E.t) ae p es at =
 
   | OtherPrim "cap_stage_attach", [e] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageAttach" (fun () ->
+    IC.cap_check_enabled env "(with attach = ...)" (fun () ->
       compile_exp_as env ae (SR.UnboxedWord64 Type.Nat32) e ^^ TaggedSmallWord.lsb_adjust Type.Nat32 ^^ IC.cap_stage_attach env)
 
   | OtherPrim "cap_stage_suppress_caller", [] ->
     SR.unit,
-    IC.cap_check_enabled env "Prim.capStageSuppressCaller" (fun () ->
+    IC.cap_check_enabled env "(with anonymous = ...)" (fun () ->
       compile_unboxed_const 1L ^^ IC.cap_set_global env "__cap_suppress")
-
-  | OtherPrim "cap_stage_clear", [] ->
-    SR.unit,
-    IC.cap_check_enabled env "Prim.capStageClear" (fun () -> IC.cap_clear_staged env)
 
   | OtherPrim "canister_version", [] ->
     SR.UnboxedWord64 Type.Nat64,

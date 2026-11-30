@@ -89,10 +89,6 @@ suggest-long-ai.mo:4.6-4.12: type error [M0072], field region does not exist in 
     capDrop : (handle : Nat32) -> ();
     capMint : (badge : Nat64) -> Nat32;
     capRevoke : (badge : Nat64) -> ();
-    capStageAttach : (handle : Nat32) -> ();
-    capStageClear : () -> ();
-    capStageInvoke : (handle : Nat32) -> ();
-    capStageSuppressCaller : () -> ();
     capTarget : (handle : Nat32) -> Principal;
     capValid : (handle : Nat32) -> Bool;
     charIsAlphabetic : (c : Char) -> Bool;
