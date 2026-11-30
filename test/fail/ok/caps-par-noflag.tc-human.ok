@@ -6,7 +6,3 @@ error[M0212]: unrecognised attribute anonymous in parenthetical
     ┌─ caps-par-noflag.mo:9:11
   9 │      await (with attach = [1]; anonymous = true) a.m();
     │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 
-warning[M0194]: unused identifier: `f`
-    ┌─ caps-par-noflag.mo:7:8
-  7 │    func f(a : A) : async () {
-    │         ^ help: if this is intentional, prefix it with an underscore: `_f`
