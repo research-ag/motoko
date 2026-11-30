@@ -693,6 +693,9 @@ func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ())(ha
 //   arguments (`await f(await g())` would consume the stage on `g`);
 // - no calls to the actor's own `async` functions or `async` blocks in
 //   between or in the arguments (they are self-calls and would consume it).
+//   This includes `call_raw`, which is an `async` function itself: staging
+//   before `await call_raw(...)` applies to its self-call, and `msgCaps()`
+//   after it does not see the capabilities of the callee's reply.
 // Staged modifiers that are never consumed are discarded at the end of the
 // current message: they never carry over to a later message (each method,
 // callback and system entry point starts with nothing staged).
