@@ -15,7 +15,7 @@ actor Alice {
     lease : shared () -> async ();
     revoke : shared () -> async ();
   };
-  type Transcoder = actor { transcode : shared Text -> async () };
+  type Transcoder = actor { transcode : shared (Text, Text) -> async () };
 
   var root : ?Nat32 = null;
   var bucketId : ?Principal = null;
@@ -43,13 +43,13 @@ actor Alice {
     await (with capability = rootCap()) b.lease();
     let out = Prim.msgCaps()[0];
 
-    await (with attach = [ro, out]) Prim.actorOfPrincipal<Transcoder>(t).transcode("holiday.mov");
+    await (with attach = [ro, out]) Prim.actorOfPrincipal<Transcoder>(t).transcode("holiday.mov", "holiday.mp4");
 
     // Job done: revoke the output lease (the transcoder's copy dies with it).
     await (with capability = out) b.revoke();
     Prim.capDrop(ro);
     Prim.capDrop(out);
 
-    await (with capability = rootCap()) b.get("holiday.mov.mp4")
+    await (with capability = rootCap()) b.get("holiday.mp4")
   };
 };

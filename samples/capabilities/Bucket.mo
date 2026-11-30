@@ -66,6 +66,15 @@ actor Bucket {
     let g = grant();
     if g.readOnly { Prim.trap("read-only capability") };
     let k = key(g, name);
+    for ((n, _) in files.values()) {
+      if (n == k) {
+        files := Prim.Array_tabulate<(Text, Blob)>(
+          files.size(),
+          func i = if (files[i].0 == k) { (k, data) } else { files[i] }
+        );
+        return
+      }
+    };
     files := Prim.Array_tabulate<(Text, Blob)>(
       files.size() + 1,
       func i = if i < files.size() { files[i] } else { (k, data) }
