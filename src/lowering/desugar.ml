@@ -363,8 +363,24 @@ and parenthetical send = function
       if T.(sub par.note.note_typ (Obj (Object, [T.timeout_fld], [])))
       then [fun parV -> dotE parV T.timeout_lab T.nat32 |> optE |> assignVarE "@timeout" |> expD], []
       else [], [nullE () |> assignE (var "@timeout" T.(Mut (Opt nat32))) |> expD] in
+    (* Capabilities prototype: `capability`, `attach` and `anonymous` stage
+       call modifiers. Like `cycles` they are applied after the callee and the
+       arguments are evaluated, immediately before the call, so an `await` or a
+       self-call in the arguments cannot consume them. The type checker only
+       allows them on calls to shared functions. *)
+    let cap_helper fld arg_typ name =
+      if !Mo_config.Flags.experimental_capabilities &&
+         T.(sub par.note.note_typ (Obj (Object, [fld], []))) then
+        [fun parV ->
+          callE (varE (var name T.(Func (Local, Returns, [], [arg_typ], []))))
+            [] (dotE parV fld.T.lab arg_typ) |> expD]
+      else [] in
+    let caps =
+      cap_helper T.capability_fld T.nat32 "@cap_stage_invoke_checked" @
+      cap_helper T.attach_fld T.(Array nat32) "@cap_stage_attach_all" @
+      cap_helper T.anonymous_fld T.bool "@cap_stage_anonymous" in
     (* present attributes need to set variables, absent ones just clear out *)
-    let present, absent = cycles @ timeout, clean_cycles @ clean_timeout in
+    let present, absent = cycles @ timeout @ caps, clean_cycles @ clean_timeout in
     if present <> [] then
       let parV = fresh_var "par" par.note.note_typ in
       (* for present attributes we evaluate the parenthetical record, and use the binding

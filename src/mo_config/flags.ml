@@ -49,6 +49,7 @@ let error_recovery = ref false (* multiple syntax errors *)
 let sanity = ref false
 let force_gc = ref false
 let global_timer = ref true
+let experimental_capabilities = ref false (* capabilities prototype *)
 let ocaml_js = ref false
 let js_project_root : string option ref = ref None
 let use_stable_regions = ref false

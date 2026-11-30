@@ -107,6 +107,8 @@ let argspec =
   "-no-async", Arg.Clear Flags.async_lowering, " no async-lowering (with -iR)";
 
   "-no-timer", Arg.Clear Flags.global_timer, " do not create a global timer expiration endpoint";
+  "--experimental-capabilities", Arg.Set Flags.experimental_capabilities,
+    " enable the capabilities prototype (ic0.cap_* system API; requires a replica that supports it)";
   "-wasi-system-api",
     Arg.Unit (fun () -> Flags.(compile_mode := WASIMode)),
       " use the WASI system API (wasmtime)";

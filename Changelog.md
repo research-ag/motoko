@@ -1,5 +1,18 @@
 # Motoko compiler changelog
 
+## Next
+
+* motoko (`moc`)
+
+  * Experimental: `--experimental-capabilities` enables the kernel-held
+    capabilities prototype, which needs a replica that supports it. Calls take
+    the attributes `(with capability = h; attach = [h1, h2]; anonymous = b)`,
+    and `Prim` gains `capMint`, `capDrop`, `capRevoke`, `capValid`,
+    `capTarget`, `msgCaps`, `msgBadge`, `replyAttachCap` and
+    `callRawWithCaps`. Error M0280 rejects the attributes on calls that are
+    not to actor methods. Without the flag, the generated Wasm is unchanged
+    (research-ag/motoko#12).
+
 ## 2.2.5 (2026-11-24)
 
 * motoko (`moc`)

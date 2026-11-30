@@ -1,0 +1,7 @@
+caps-par-local.mo:14.11-14.32: type error [M0280], parenthetical attribute capability is only allowed on a call to a shared function (an actor method)
+caps-par-local.mo:16.11-16.30: type error [M0280], parenthetical attribute attach is only allowed on a call to a shared function (an actor method)
+caps-par-local.mo:17.11-17.34: type error [M0280], parenthetical attribute anonymous is only allowed on a call to a shared function (an actor method)
+caps-par-local.mo:19.30-19.33: type error [M0050], literal of type
+  Text
+does not have expected type
+  Nat32

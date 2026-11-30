@@ -1,0 +1,8 @@
+error[M0212]: unrecognised attribute capability in parenthetical
+    ┌─ caps-par-noflag.mo:8:11
+  8 │      await (with capability = 1) a.m();
+    │            ^^^^^^^^^^^^^^^^^^^^^ 
+error[M0212]: unrecognised attribute anonymous in parenthetical
+    ┌─ caps-par-noflag.mo:9:11
+  9 │      await (with attach = [1]; anonymous = true) a.m();
+    │            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 
