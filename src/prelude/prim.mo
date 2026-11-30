@@ -695,7 +695,8 @@ func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ())(ha
 //   between or in the arguments (they are self-calls and would consume it).
 //   This includes `call_raw`, which is an `async` function itself: staging
 //   before `await call_raw(...)` applies to its self-call, and `msgCaps()`
-//   after it does not see the capabilities of the callee's reply.
+//   after it does not see the capabilities of the callee's reply. Use
+//   `callRawWithCaps` for raw calls instead.
 // Staged modifiers that are never consumed are discarded at the end of the
 // current message: they never carry over to a later message (each method,
 // callback and system entry point starts with nothing staged).
@@ -799,6 +800,14 @@ func regionLoadBlob(r : Region, offset : Nat64, size : Nat) : Blob = (prim "regi
 func regionStoreBlob(r : Region, offset : Nat64, val : Blob) : () = (prim "regionStoreBlob" : (Region, Nat64, Blob) -> ())(r, offset, val);
 
 let call_raw = @call_raw;
+// Capabilities prototype: a raw call with the modifiers as arguments instead
+// of staged: send through capability `invoke` (if given; the callee `p` is then
+// replaced by its target), attach the capabilities `attach`, and suppress the
+// caller if `suppressCaller`. Returns the reply and the handles of the
+// capabilities that came back with it (already in the c-list). Do not stage
+// modifiers with `capStage*` before it: like any `async` function it is a
+// self-call, which would consume them.
+let callRawWithCaps = @call_raw_caps;
 
 func performanceCounter(counter : Nat32) : Nat64 = (prim "performanceCounter" : (Nat32) -> Nat64) counter;
 
