@@ -5059,6 +5059,15 @@ module IC = struct
     compile_unboxed_const 0L ^^ cap_set_global env "__cap_suppress" ^^
     compile_unboxed_const 0L ^^ cap_set_global env "__cap_attach_n"
 
+  (* Clears staged call modifiers at the start of every message execution
+     (method, callback or system entry point). Wasm globals persist between
+     messages, so without this a modifier staged but never consumed (e.g. the
+     staging code returned or trapped before the call) would be applied to an
+     unrelated later call, possibly in a different message: a confused-deputy
+     hole. *)
+  let cap_reset_on_entry env =
+    if caps_enabled env then cap_clear_staged env else G.nop
+
   (* Applies (and clears) the staged modifiers to the call under construction.
      Emitted right after every `ic0.call_new`. *)
   let cap_apply_staged env =
@@ -5260,6 +5269,7 @@ module IC = struct
   let export_init env =
     assert (E.mode env = Flags.ICMode);
     let empty_f = Func.of_body env [] [] (fun env ->
+      cap_reset_on_entry env ^^
       Lifecycle.trans env Lifecycle.InInit ^^
       G.i (Call (nr (E.built_in env "init")))
       (* Stay in `InInit` state for asynchronous destabilization after upgrade. *)
@@ -5276,6 +5286,7 @@ module IC = struct
     assert (E.mode env = Flags.ICMode);
     let fi = E.add_fun env "canister_heartbeat"
       (Func.of_body env [] [] (fun env ->
+        cap_reset_on_entry env ^^
         G.i (Call (nr (E.built_in env "heartbeat_exp"))) ^^
         GC.collect_garbage env))
     in
@@ -5289,6 +5300,7 @@ module IC = struct
     assert (E.mode env = Flags.ICMode);
     let fi = E.add_fun env "canister_global_timer"
       (Func.of_body env [] [] (fun env ->
+        cap_reset_on_entry env ^^
         G.i (Call (nr (E.built_in env "timer_exp"))) ^^
         GC.collect_garbage env))
     in
@@ -5301,6 +5313,7 @@ module IC = struct
     assert (E.mode env = Flags.ICMode);
     let fi = E.add_fun env "canister_inspect_message"
       (Func.of_body env [] [] (fun env ->
+        cap_reset_on_entry env ^^
         G.i (Call (nr (E.built_in env "inspect_exp"))) ^^
         system_call env "accept_message" (* assumes inspect_exp traps to reject *)
         (* no need to GC !*)))
@@ -5314,6 +5327,7 @@ module IC = struct
     assert (E.mode env = Flags.ICMode);
     let fi = E.add_fun env "canister_on_low_wasm_memory"
       (Func.of_body env [] [] (fun env ->
+        cap_reset_on_entry env ^^
         G.i (Call (nr (E.built_in env "low_memory_exp"))) ^^
         GC.collect_garbage env))
     in
@@ -5373,6 +5387,7 @@ module IC = struct
     )) in
 
     let post_upgrade_fi = E.add_fun env "post_upgrade" (Func.of_body env [] [] (fun env ->
+      cap_reset_on_entry env ^^
       compile_unboxed_one ^^ set_run_post_upgrade env ^^
       Lifecycle.trans env Lifecycle.InInit ^^
       G.i (Call (nr (E.built_in env "init")))
@@ -9777,7 +9792,9 @@ module FuncDec = struct
       closure_codeW (mk_body env ae2)
     ))
 
-  let message_start env sort = match sort with
+  let message_start env sort =
+    IC.cap_reset_on_entry env ^^
+    match sort with
       | Type.(Shared Write) ->
         Lifecycle.(trans env InUpdate)
       | Type.(Shared Query) ->
@@ -9810,6 +9827,8 @@ module FuncDec = struct
       | _ -> assert false
 
   let callback_start env =
+    (* Also for composite callbacks, which skip `message_start` *)
+    IC.cap_reset_on_entry env ^^
     Lifecycle.(is_in env InComposite) ^^
     E.if0
       (G.nop)

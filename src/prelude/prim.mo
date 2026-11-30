@@ -684,9 +684,20 @@ func msgBadge() : ?Nat64 {
 // Transfers a capability to the caller along with the reply of the current
 // execution. Call it after the last `await` of the shared function.
 func replyAttachCap(handle : Nat32) = (prim "reply_attach_cap" : Nat32 -> ())(handle);
-// Stage modifiers for the *next* outgoing call made by this canister. Call
-// them immediately before the call expression (with no `await` in between,
-// also not in the call's arguments).
+// Stage modifiers for the *next* outgoing call made by this canister.
+//
+// Staging is positional: the modifiers apply to whichever call is issued
+// next, not to a particular call expression. Stage immediately before the
+// intended call, with nothing in between that issues a call itself:
+// - no `await` between staging and the call, and none in the call's
+//   arguments (`await f(await g())` would consume the stage on `g`);
+// - no calls to the actor's own `async` functions or `async` blocks in
+//   between or in the arguments (they are self-calls and would consume it).
+// Staged modifiers that are never consumed are discarded at the end of the
+// current message: they never carry over to a later message (each method,
+// callback and system entry point starts with nothing staged).
+// A typed alternative (e.g. `callWithCap(cap, actor.method, args)`) would
+// avoid this but needs type-checker/IR support; not part of this prototype.
 // - Send the next call through the capability (the callee actor is replaced by
 //   the capability's target, which observes the capability's badge).
 func capStageInvoke(handle : Nat32) = (prim "cap_stage_invoke" : Nat32 -> ())(handle);
